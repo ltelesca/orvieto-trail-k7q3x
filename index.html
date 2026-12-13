@@ -194,7 +194,7 @@ const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.par
 const SUPABASE_URL='https://jpghuxyoluudgdmkpxrw.supabase.co';
 const SUPABASE_KEY='sb_publishable_9E035EFuwmv_FJV_q35HUg_guRbptgW';
 const SB=SUPABASE_URL&&SUPABASE_KEY?{url:SUPABASE_URL.replace(/\/+$/,'')+'/rest/v1/scores',h:Object.assign({apikey:SUPABASE_KEY,'Content-Type':'application/json'},SUPABASE_KEY.startsWith('sb_')?{}:{Authorization:'Bearer '+SUPABASE_KEY})}:null;
-let DB=null,UID=null,lastRunId=null,sharedOk=null;
+let DB=null,UID=null,lastRunId=null,sharedOk=null,sbErr='';
 (async()=>{try{if(!window.claude||typeof window.claude.use!=='function')return;const db=await window.claude.use('db');const u=await window.claude.use('user');if(db&&u){UID=await u.id();if(UID)DB=db;}}catch(e){}})();
 function withTimeout(p,ms){return Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),ms))]);}
 function makeRun(win,score,fun){
@@ -207,8 +207,8 @@ async function saveRun(run){
   if(!SB)return;
   try{
    const r=await withTimeout(fetch(SB.url,{method:'POST',headers:{...SB.h,Prefer:'return=minimal'},body:JSON.stringify({run_id:run.id,n:run.n,s:run.s,f:run.f,w:run.w,car:run.car,rt:run.rt,km:run.km})}),10000);
-   sharedOk=r.ok;
-  }catch(e){sharedOk=false;}
+   sharedOk=r.ok;if(!r.ok)sbErr='save '+r.status+' '+(await r.text()).slice(0,160);
+  }catch(e){sharedOk=false;sbErr='save: '+(e&&e.message||e);}
   return;
  }
  try{
@@ -233,7 +233,8 @@ async function loadBoard(){
   try{
    const r=await withTimeout(fetch(SB.url+'?select=run_id,n,s,f,w,car,rt,km&order=s.desc&limit=200',{headers:SB.h}),10000);
    if(r.ok){const rows=await r.json();if(Array.isArray(rows))return {list:rows.filter(x=>x&&typeof x.s==='number').map(x=>({...x,id:x.run_id})),shared:true};}
-  }catch(e){}
+   else sbErr='load '+r.status+' '+(await r.text()).slice(0,160);
+  }catch(e){sbErr='load: '+(e&&e.message||e);}
  }
  return {list:ls.get('ot_scores',[]),shared:false};
 }
@@ -247,7 +248,7 @@ async function fillBoard2(){
  const top=list.slice(0,10);
  let html=top.length?top.map((r,i)=>`<div class="tt-sb${r.id===lastRunId?' me':''}"><span class="y">${String(i+1).padStart(2,' ')}</span><span class="w nm">${esc(r.n)}</span><span class="c">${esc(r.s)}</span>${res(r)}</div><div class="tt-sb2">${esc(CARN[r.car]||'')} · ${esc(r.rt)} · ${r.w===-1?'km '+esc(r.km):'fun '+esc(r.f)}</div>`).join(''):'<div class="c">Nessuno yet. Nobody has finished a trip. Be the first!</div>';
  if(lastRunId&&!top.some(r=>r.id===lastRunId)){const i=list.findIndex(r=>r.id===lastRunId);if(i>=0){const r=list[i];html+=`<div class="tt-sb me" style="margin-top:6px"><span class="y">${i+1}</span><span class="w nm">${esc(r.n)}</span><span class="c">${esc(r.s)}</span>${res(r)}</div>`;}}
- html+=`<div class="tt-note">${shared?'■ Shared classifica: everyone who plays this page sees it.':'■ Saved on this device only.'}${sharedOk===false?' <span class="r">Your last run could not be sent to the shared classifica, so it is saved on this device only.</span>':''}</div>`;
+ html+=`<div class="tt-note">${shared?'■ Shared classifica: everyone who plays this page sees it.':'■ Saved on this device only.'}${sharedOk===false?' <span class="r">Your last run could not be sent to the shared classifica, so it is saved on this device only.</span>':''}${!shared&&SB&&sbErr?`<br><span class="r">Online board error: ${esc(sbErr)}</span>`:''}</div>`;
  box.innerHTML=html;
 }
 function start(){
