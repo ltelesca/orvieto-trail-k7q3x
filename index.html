@@ -141,7 +141,10 @@ function shortfall(){
  log(`Short €${owe}: called Mamma`);
  return `\n\n<span class="red">You're €${owe} short. Alessandro has to call Mamma for an emergency bank transfer. The lecture lasts 20 minutes. [Fun -${Math.ceil(owe/2)}]</span>`;
 }
+const PACE_NEG={tranquillo:.75,normale:1,romana:1.35};
+function scaleFx(fx){const m=PACE_NEG[S&&S.pace]||1;if(m===1)return fx;const o={...fx};for(const k of ['mor','cond'])if(o[k]<0)o[k]=Math.round(o[k]*m);return o;}
 function res(text,fx={},next=travelMenu,title="What happened"){
+ fx=scaleFx(fx);
  apply(fx);log(text);text+=fxText(fx)+shortfall();fx={};
  const d=dead();if(d)return d();
  scene(title,text+fxText(fx),[{t:"Continue ▸",f:()=>next()}]);
@@ -423,7 +426,7 @@ function drive(){
  if(S.km>=r.total)return arrive();
  if(S.flags.wine&&!S.flags.drunkcc){S.flags.drunkcc=1;S.flags.cc=1;return drunkStop();}
  if(mark)return LAND[mark.id]();
- if(R()<.85)return randomEvent();
+ return randomEvent();
  travelMenu(`You drive ${leg} km in ${mins} minutes. ${pick(FLAVOR)}`);
 }
 function gas(back){
@@ -720,13 +723,20 @@ function dragoDroga(){
 const ROUTE_TAG={sheep:'cassia',nonna:'cassia',boar:'cassia',tractor:'cassia',fruit:'cassia',rally:'cassia',ghost:'cassia',film:'cassia',procession:'cassia',truffle:'cassia',pump:'cassia',cycling:'cassia',sagra:'cassia',gelato:'cassia',bersaglieri:'cassia',tourists:'cassia',ghosttown:'cassia',cow:'cassia',lavavetri:'cassia',football:'cassia',lost:'cassia'};
 EVENTS.forEach(e=>{if(ROUTE_TAG[e.id])e.r=ROUTE_TAG[e.id];});
 const wt=e=>typeof e.w==='function'?e.w():e.w;
+const HARD=new Set(['flat','dys','cc','boar','velox','heat','lost','fog','hail','crow','bee','mattress','trucks','tutor','cantiere','cow','tractor','capra','pompa','pallas','pineta','pond','ferrari']);
+const DEADLY=new Set(['pallas','pineta','pond','cc','ferrari']);
+const PACE_W={tranquillo:{easy:3,hard:.4},normale:{easy:1,hard:1},romana:{easy:.4,hard:3}};
+const isHard=e=>!!(e.bad||HARD.has(e.id));
 function randomEvent(){
  const seen=S.seen||(S.seen={});
  const rk=S.route===ROUTES.a1?'a1':'cassia';
  let pool=EVENTS.filter(e=>(!e.r||e.r===rk)&&!(e.once&&S.flags[e.id])&&!seen[e.id]&&e.id!==S.lastEv&&(!e.ok||e.ok())&&wt(e)>0);
  if(!pool.length)return travelMenu(`You drive on. ${pick(FLAVOR)}`);
- let x=R()*pool.reduce((a,e)=>a+wt(e),0),ev=pool[0];
- for(const e of pool){x-=wt(e);if(x<=0){ev=e;break;}}
+ if(!S.deadSeen&&S.km>=S.route.total*.5){const dp=pool.filter(e=>DEADLY.has(e.id));if(dp.length)pool=dp;}
+ const pw=PACE_W[S.pace]||PACE_W.normale,ew=e=>wt(e)*(isHard(e)?pw.hard:pw.easy);
+ let x=R()*pool.reduce((a,e)=>a+ew(e),0),ev=pool[0];
+ for(const e of pool){x-=ew(e);if(x<=0){ev=e;break;}}
+ if(DEADLY.has(ev.id))S.deadSeen=1;
  if(ev.once)S.flags[ev.id]=1;
  seen[ev.id]=(seen[ev.id]||0)+1;S.lastEv=ev.id;
  if(ev.bad&&S.horn&&R()<.35)return res("Something terrible was about to happen... but the cornicello rosso on the mirror trembles. Disaster averted. Nobody will ever know what it was.",{mor:3},travelMenu,"🌶️ The cornicello works!");
