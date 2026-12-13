@@ -191,8 +191,8 @@ function artFor(title){
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v);}catch(e){return d;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
 /* Online scoreboard for hosting outside claude.ai (e.g. GitHub Pages). Paste your Supabase values here; leave empty to save scores on each device only. */
-const SUPABASE_URL='';
-const SUPABASE_KEY='';
+const SUPABASE_URL='https://jpghuxyoluudgdmkpxrw.supabase.co';
+const SUPABASE_KEY='sb_publishable_9E035EFuwmv_FJV_q35HUg_guRbptgW';
 const SB=SUPABASE_URL&&SUPABASE_KEY?{url:SUPABASE_URL.replace(/\/+$/,'')+'/rest/v1/scores',h:Object.assign({apikey:SUPABASE_KEY,'Content-Type':'application/json'},SUPABASE_KEY.startsWith('sb_')?{}:{Authorization:'Bearer '+SUPABASE_KEY})}:null;
 let DB=null,UID=null,lastRunId=null,sharedOk=null;
 (async()=>{try{if(!window.claude||typeof window.claude.use!=='function')return;const db=await window.claude.use('db');const u=await window.claude.use('user');if(db&&u){UID=await u.id();if(UID)DB=db;}}catch(e){}})();
@@ -258,7 +258,7 @@ function start(){
 }
 const TT_DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],TT_MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 function ttClock(){const d=new Date(),p=n=>String(n).padStart(2,'0');return `${TT_DAYS[d.getDay()]} ${p(d.getDate())} ${TT_MON[d.getMonth()]} <span class="y">${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}</span>`;}
-let ttTimer=null;
+let ttTimer=null,boardTimer=null;
 const TT_ART=`<span class="w">                    ▄</span>
 <span class="w">                   ▄</span><span class="g">█</span><span class="w">▄</span>      <span class="w">▄</span>
 <span class="g">                 ▄█████▄  ▄███▄</span>
@@ -368,7 +368,8 @@ function tt(pg){
  $('#tf3').onclick=()=>tt('300');
  document.querySelectorAll('.tt-row[data-pg]').forEach(r=>{if(TT_PAGES[r.dataset.pg]){r.classList.add('lnk');r.onclick=()=>tt(r.dataset.pg);}});
  if(pg==='110'){const inp=$('#ttname');inp.value=ls.get('ot_name','');$('#ttform').onsubmit=e=>{e.preventDefault();const n=inp.value.trim().replace(/\s+/g,' ').slice(0,16)||'Anonimo';S.player=n;ls.set('ot_name',n);clearInterval(ttTimer);chooseCar();};}
- if(pg==='300')fillBoard();
+ clearInterval(boardTimer);
+ if(pg==='300'){fillBoard();boardTimer=setInterval(()=>{if(document.getElementById('ttboard'))fillBoard();else clearInterval(boardTimer);},10000);}
  $('#tf4').onclick=()=>tt(pg==='100'?'105':'100');
  window.scrollTo(0,0);
 }
