@@ -257,7 +257,7 @@ async function fillBoard2(){
 function start(){
  S={euro:0,fuel:0,cond:100,mor:55,time:615,km:0,suppli:0,espresso:0,tire:0,map:0,horn:0,bonus:0,full:0,jit:0,memories:[],flags:{},pace:'normale',car:null,route:null};
  $('#log').innerHTML='';
- rollTT();
+ rollTT();S.feat=TTR.H.feat;
  tt('100');
 }
 const TT_DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],TT_MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -304,12 +304,84 @@ const HS={intro:['A long journey north awaits you.','The stars say: leave early,
  health:['do not eat yesterday\'s supplì.','one espresso is coffee, four is a cardiology appointment.','hot springs today, boiled-egg smell for a week.','stretch your legs at every stop. Not near crows.'],
  item:['a red cornicello','a spare tire','a bag of hazelnuts','a bronze coin, origin unknown','a Camogli sandwich'],
  tease:['andiamo!','no shortcuts','lucky day','crows ahead','love on road']};
+/* ---------- CAPRAVIDEO HINTS: 3 featured events per game + 1 red herring ---------- */
+const HINTS={
+ ultras:{t:[['A1 NORTHBOUND','y','Coach of football supporters heading north. Very loud. Very sky-blue.'],['ALL ROUTES','y','Away fans on the road today. Drums included.']],
+  w:['Local storms of chanting expected wherever a certain coach passes.','Sky-blue skies today, and sky-blue scarves out of every window.'],
+  h:['Music will not soothe every beast today.','Not everyone who sings likes the same song.']},
+ abduction:{t:[['TUSCIA','g','Drivers report a large silent object hovering over the road.'],['ALL ROUTES','y','Several cars stopped for no reason. Engines restarted on their own.']],
+  w:['Unexplained green lights forecast over the hills. Visibility: otherworldly.','Clear skies, except for one very round cloud that hums.'],
+  h:['Someone up there is very interested in you.','Your stars are closer than you think. Much closer.']},
+ critters:{t:[['REST AREAS','g','Wildlife sighted near lay-bys. Very cute. Suspiciously cute.']],
+  w:['Sunny glades, singing birds and a faint smell of sulphur.','Pleasant clearings in the woods. Some of them perfectly round.'],
+  h:['Beware of sweet creatures standing in circles.','Not every bunny is your friend.']},
+ stranger:{t:[['HARD SHOULDER','y','Broken-down car reported. The driver looks very well dressed for a breakdown.']],
+  w:['Kindness forecast: variable. Trust: low.','Clear roads, with the occasional suspicious smile.'],
+  h:['Helping hands sometimes help themselves.','A stranger will smile at you. Count your keys.']},
+ stripped:{t:[['CAR PARKS','r','Mopeds circling quiet car parks. Keep an eye on your wheels.']],
+  w:['Fine weather for long walks. Less fine for cars left alone.','Gentle breeze in the hills. Wipers may go missing.'],
+  h:['A long walk clears the mind. Sometimes also the car.','Something you leave behind may not wait for you.']},
+ piedone:{t:[['APPENNINO','y','Large hairy pedestrian reported near the woods. Keep wallets in pockets.']],
+  w:['Heavy footprints forecast in the beech forests.','Damp woods, very big footprints, no explanation.'],
+  h:['Love: a big hairy friend wants to meet you. Maybe forever.','Someone with very large feet is thinking about you.']},
+ postoffice:{t:[['VILLAGE CENTRES','y','Long queues reported at post offices. Very long. Bring a sandwich.']],
+  w:['Forecast: a bollettino expires today. Mamma will remind you.','Calm conditions, except inside post offices.'],
+  h:['Work: paperwork could swallow your whole future.','Patience is a virtue, but not every number gets called.']},
+ pilgrims:{t:[['VIA CASSIA','g','Pilgrims walking the old Francigena. Some of them never stop.']],
+  w:['Perfect walking weather along the Cassia. Dangerously perfect.','Sunny paths and dusty sandals north of Viterbo.'],
+  h:['A long road may call you. Answer carefully.','Your soul wants to walk. Your dinner wants you in Orvieto.']},
+ timeloop:{t:[['A1 AUTOGRILL','y','Reports of a corridor longer than the building. Staff unconcerned.']],
+  w:['Time on the A1 may pass slightly... differently today.','Déjà vu conditions on the motorway. Déjà vu conditions on the motorway.'],
+  h:['Some doors open onto other years.','You may meet yourself coming back.']},
+ jackpot:{t:[['TABACCHERIE','g','Queues for the SuperEnalotto: the jackpot is enormous.']],
+  w:['Strong gusts of fortune blowing in from the south.','Golden light forecast. Possibly literal.'],
+  h:['Money: a fortune could change all your plans.','Luck is on your side today. Maybe too much.']},
+ pallas:{item:'cornicello',t:[['VIA CASSIA','r','Roadside bar with a very large owner. Order carefully.']],
+  w:['Sudden drop in friendliness forecast near certain bars.','Hot and sticky inside old bars along the Cassia.'],
+  h:['Some questions have only one right answer.','At the bar, choose your words like you choose your friends.']},
+ pineta:{t:[['A1 / BOMARZO','g','Sweet-smelling green smoke rising from a pine wood near the motorway.']],
+  w:['Patches of very relaxing green fog in the pinewoods.','Mild, herbal breeze near Bomarzo. Very mild. Very herbal.'],
+  h:['A wise creature will test your mind. Your mind may stay there.','Riddles today. Think, then think again.']},
+ pond:{t:[['RIVERBANKS','y','Large rodents gathering near ponds. They seem to be organising.']],
+  w:['Warm water forecast in hidden ponds. Swimmers, reconsider.','Humid near the reeds. Something is watching from them.'],
+  h:['A crown awaits you, but the throne is wet.','You were born to rule. A small, furry people.']},
+ cc:{item:'cornicello',t:[['ALL ROUTES','r','Carabinieri checkpoints active. Breathalyzers fully charged.']],
+  w:['Dry conditions recommended for drivers today. Very dry.','Clear skies and clear heads advised.'],
+  h:['Health: today, water is your best friend.','A glass too many could cost you more than a headache.']},
+ ferrari:{t:[['FAST LANE','y','A red sports car is overtaking everyone. Everyone.']],
+  w:['Hot engines and short tempers in the fast lane.','Gusts of pure ego on the motorway.'],
+  h:['Pride comes before the crash.','Not every challenge deserves an answer.']},
+ flat:{item:'tire',t:[['ALL ROADS','y','Potholes reported everywhere. More than usual. Which is a lot.']],
+  w:['Sharp conditions on the road surface.','Road surface: crumbly, with occasional craters.'],
+  h:['Something round in your life may let you down.','Be prepared: not everything holds its air.']},
+ lost:{item:'map',t:[['TUSCIA','y','Phone signal down in the hills. Satnavs confused.']],
+  w:['Dense signal fog over the Tuscia. Paper is your friend.','Low connectivity forecast in the hills.'],
+  h:['You may lose your way, but not your appetite.','Trust old-fashioned things today.']},
+ sagra:{t:[['TUSCIA','g','Village festival today. Traffic slowed by people carrying plates of pasta.']],
+  w:['Smell of ragù blowing across the valleys around lunchtime.','Warm, saucy conditions in the villages at midday.'],
+  h:['Lunch will be unforgettable, if you are on time.','Your heart belongs to a plate of homemade pasta.']},
+ wedding:{t:[['ALL ROUTES','g','Wedding convoys on the road. Horns at full volume.']],
+  w:['Showers of sugared almonds expected.','Festive conditions, with scattered confetti.'],
+  h:['Love: someone will call you cousin and mean it.','A celebration is looking for one more guest.']},
+ bee:{t:[['ALL ROUTES','y','Swarms reported near flowering fields. Keep windows closed.']],
+  w:['Pollen levels high. Buzzing levels higher.','Warm air, flowering meadows, very busy insects.'],
+  h:['Something small could sting your pride.','Stay calm when things start buzzing.']}
+};
+const ITEM_TXT={cornicello:'a red cornicello',tire:'a spare tire',map:'a paper road map'};
+function rollHints(){
+ const ids=shuf(Object.keys(HINTS)),feat=ids.slice(0,3),herring=ids[3];
+ const hint={t:[],w:[],h:[]},pages=shuf(['t','w','h']);
+ feat.forEach((id,i)=>hint[pages[i]].push(pk(HINTS[id][pages[i]])));
+ const hp=pk(['t','w','h']);hint[hp].push(pk(HINTS[herring][hp]));
+ const it=feat.map(id=>HINTS[id].item).find(Boolean);
+ return {feat,hint,item:it?ITEM_TXT[it]:null};
+}
 let TTR=null;
 function rollTT(){
- const sg=pk(Object.keys(ZOD_IT));
- TTR={traffic:shuf(TRAFFIC).slice(0,5),tEnd:pk(TRAFFIC_END),
-  wx:WX_CITIES.map(c=>[c,pk(WX)]),warn:pk(WX_WARN),
-  hs:{sign:sg,it:ZOD_IT[sg],intro:pk(HS.intro),trust:pk(HS.trust),love:pk(HS.love),work:pk(HS.work),health:pk(HS.health),item:pk(HS.item),num:1+Math.floor(Math.random()*99),tease:pk(HS.tease)}};
+ const sg=pk(Object.keys(ZOD_IT)),H=rollHints();
+ TTR={H,traffic:shuf([...shuf(TRAFFIC).slice(0,5-H.hint.t.length),...H.hint.t]),tEnd:pk(TRAFFIC_END),
+  wx:WX_CITIES.map(c=>[c,pk(WX)]),warn:H.hint.w.length?H.hint.w.join(' '):pk(WX_WARN),
+  hs:{sign:sg,it:ZOD_IT[sg],intro:H.hint.h.length?H.hint.h.join(' '):pk(HS.intro),trust:pk(HS.trust),love:pk(HS.love),work:pk(HS.work),health:pk(HS.health),item:H.item||pk(HS.item),num:1+Math.floor(Math.random()*99),tease:pk(HS.tease)}};
 }
 const TT_PAGES={
  '110':()=>`<div class="tt-band"><span class="tt-sub">P.110 · WHO IS DRIVING?</span></div>
@@ -321,7 +393,7 @@ Alessandro Capra is at the wheel, but <span class="y">you</span> make the decisi
 <div class="tt-strip">BREAKING NEWS · ULTIM'ORA <span class="tt-blink">■</span></div>
 ${TT_ROW(['c','ROME'],'Overslept! Departs 10:30','101')}
 ${TT_ROW(['c','MISSION'],'Dinner 20:00. Have FUN!','102')}
-${TT_ROW(['c','TRAFFIC'],TTR.traffic[0][3],'103')}
+${TT_ROW(['c','TRAFFIC'],(TTR.traffic.find(x=>x[3])||[0,0,0,'Busy roads'])[3],'103')}
 ${TT_ROW(['c','WEATHER'],TTR.wx[0][0][0]+TTR.wx[0][0].slice(1).toLowerCase()+', '+TTR.wx[0][1][2],'104')}
 ${TT_ROW(['c','HOROSCOPE'],TTR.hs.sign+': '+TTR.hs.tease,'105')}
 ${TT_ROW(['c','SPORT'],'Lazio 1 Roma 5','106')}
@@ -341,7 +413,9 @@ ${TT_ROW(['m','SCORES'],'Who drove best? Classifica','300')}`,
 Get him there by car, in one piece, before dinner — and above all make it a <span class="y">FUN</span> trip.<br><br>
 <span class="g">■</span> Watch <span class="c">fuel</span>, <span class="c">money</span>, the <span class="c">car</span> and the <span class="c">Fun meter</span>.<br>
 <span class="g">■</span> Detours make memories. Memories add fun.<br>
-<span class="g">■</span> Fun at zero: he gives up and goes home.<br><br>
+<span class="g">■</span> Fun at zero: he gives up and goes home.<br>
+<span class="g">■</span> How you drive matters: slow, normal and fast each have their own dangers.<br>
+<span class="g">■</span> Capravideo is worth a look before you leave. Curious drivers get rewarded.<br><br>
 <span class="tt-strip" style="display:block">WIN: TOTAL FUN 90 OR MORE</span>`,
  '103':()=>`<div class="tt-band"><span class="tt-sub">P.103 · TRAFFIC · LIVE-ISH</span></div>
 ${TTR.traffic.map(([w,l,t])=>`<div class="tt-tr"><span class="${TLVL[l][0]} tt-lv">${TLVL[l][1]}</span><span class="c">${w}</span></div><div class="tt-trt">${t}</div>`).join('')}
@@ -689,7 +763,6 @@ const EVENTS=[
  ,{id:'pallas',once:1,w:3,r:'cassia',f:()=>scene("🍺 Bar da Er Pallas","You stop for a quick caffè at the only bar for miles. Faded sign, three flies, a pinball machine from 1983. Behind the counter stands Er Pallas: a very large man with long greasy hair, a tank top that has seen things, and a toothpick that travels slowly from one side of his mouth to the other. He looks at you without blinking. “Che te do? Un caffè, 'na birra... o 'na coltellata?”",[
   {t:"“Un caffè” (€1.20)",dis:S.euro<1.2,f:()=>res("He makes it without taking his eyes off you. It is, unexpectedly, the best espresso of your life. You pay, say “grazie” three times, and leave walking backwards.",{euro:-1.2,time:10,mor:6})},
   {t:"“'Na birra” (€3)",dis:S.euro<3,f:()=>{S.flags.wine=1;res("He slams a cold beer on the counter. You drink it in silence while he watches you. It's very good. You are now also driving after a beer, so let's hope there are no Carabinieri on the road...",{euro:-3,time:15,mor:8});}},
-  {t:"“Just a glass of water”",f:()=>res("He fills a glass from the tap with visible contempt and slides it across the counter. The flies seem to judge you too. You drink it fast and leave.",{time:5,mor:-2})},
   {t:"“'Na coltellata”",f:()=>lose("Wrong answer at Er Pallas's bar","Er Pallas stops moving the toothpick. He looks at you for a long, long time. Then he nods slowly, as if you had ordered something perfectly reasonable. Let's just say Alessandro's road trip ends right here, next to the pinball machine. Moral: at Er Pallas's bar, always order the coffee.")}
  ])}
  ,{id:'pineta',once:1,w:6,r:'a1',ok:()=>S.km>=55&&S.km<=100,f:()=>scene("🌲 Pineta","A sign: AREA DI SOSTA — PINETA. A shady parking area under tall umbrella pines, a wooden picnic table, the smell of resin. A little footpath disappears between the trees toward some rocks. Your legs could really use a walk.",[
@@ -799,7 +872,7 @@ function randomEvent(){
  let pool=EVENTS.filter(e=>(!e.r||e.r===rk)&&(!e.p||e.p===S.pace)&&!(e.once&&S.flags[e.id])&&!seen[e.id]&&e.id!==S.lastEv&&(!e.ok||e.ok())&&wt(e)>0);
  if(!pool.length)return travelMenu(`You drive on. ${pick(FLAVOR)}`);
  if(!S.deadSeen&&S.km>=S.route.total*.5){const dp=pool.filter(e=>DEADLY.has(e.id));if(dp.length)pool=dp;}
- const pw=PACE_W[S.pace]||PACE_W.normale,ew=e=>wt(e)*(DEADLY.has(e.id)?pw.deadly:isHard(e)?pw.hard:pw.easy);
+ const pw=PACE_W[S.pace]||PACE_W.normale,ew=e=>wt(e)*(DEADLY.has(e.id)?pw.deadly:isHard(e)?pw.hard:pw.easy)*(S.feat&&S.feat.includes(e.id)?3:1);
  let x=R()*pool.reduce((a,e)=>a+ew(e),0),ev=pool[0];
  for(const e of pool){x-=ew(e);if(x<=0){ev=e;break;}}
  if(DEADLY.has(ev.id))S.deadSeen=1;
